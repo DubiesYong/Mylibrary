@@ -1,0 +1,209 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Library System</title>
+
+    <style>
+      body {
+        font-family: Arial;
+        text-align: center;
+        background: #f4f4f4;
+      }
+
+      .box {
+        margin: 80px auto;
+        padding: 30px;
+        width: 400px;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 0 10px gray;
+      }
+
+      input {
+        padding: 8px;
+        margin: 5px;
+        width: 85%;
+      }
+
+      button {
+        padding: 8px 15px;
+        margin: 5px;
+        cursor: pointer;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      .container {
+        margin-top: 15px;
+        padding: 10px;
+        background: #dff0d8;
+        border-radius: 8px;
+      }
+
+      .overdue {
+        background: #f8d7da;
+        color: red;
+        font-weight: bold;
+      }
+
+      #studentNameDisplay {
+        font-weight: bold;
+        margin: 5px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- HOME -->
+    <div id="home" class="box">
+      <h2>Library System</h2>
+      <button onclick="showLogin()">Enter</button>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="loginPage" class="box hidden">
+      <h3>Login</h3>
+      <input type="number" id="userId" placeholder="User ID" /><br />
+      <input type="password" id="password" placeholder="Password" /><br />
+      <button onclick="login()">Login</button>
+    </div>
+
+    <!-- MAIN -->
+    <div id="mainPage" class="box hidden">
+      <h3 id="welcome"></h3>
+
+      <input
+        type="number"
+        id="studentId"
+        placeholder="ID Murid"
+        oninput="findStudent()"
+      /><br />
+      <div id="studentNameDisplay"></div>
+
+      <input type="text" id="bookName" placeholder="Nama Buku" /><br />
+      <button onclick="borrowBook()">Submit</button>
+
+      <div id="result"></div>
+    </div>
+
+    <script>
+      // USER LOGIN
+      const users = [{ id: 2022142, password: "bsl5c", name: "Dubies Yong" }];
+
+      // DATABASE MURID
+      const students = [
+        { id: 2022142, name: "Dubies Yong" },
+        { id: 2022132, name: "Boba Hijau" },
+        { id: 2022121, name: "Boba Biru" },
+        { id: 2025141, name: "Rafael Yong" },
+      ];
+
+      function showLogin() {
+        document.getElementById("home").classList.add("hidden");
+        document.getElementById("loginPage").classList.remove("hidden");
+      }
+
+      function login() {
+        let id = document.getElementById("userId").value;
+        let pass = document.getElementById("password").value;
+
+        let user = users.find((u) => u.id == id && u.password == pass);
+
+        if (user) {
+          document.getElementById("loginPage").classList.add("hidden");
+          document.getElementById("mainPage").classList.remove("hidden");
+          document.getElementById("welcome").innerText = "Hai " + user.name;
+          loadData();
+        } else {
+          alert("Login Salah!");
+        }
+      }
+
+      // AUTO CARI NAMA MURID
+      function findStudent() {
+        let studentId = document.getElementById("studentId").value;
+        let student = students.find((s) => s.id == studentId);
+
+        if (student) {
+          document.getElementById("studentNameDisplay").innerText =
+            "Nama: " + student.name;
+        } else {
+          document.getElementById("studentNameDisplay").innerText =
+            "ID Tidak Dijumpai";
+        }
+      }
+
+      function borrowBook() {
+        let studentId = document.getElementById("studentId").value;
+        let book = document.getElementById("bookName").value;
+
+        let student = students.find((s) => s.id == studentId);
+
+        if (!student || book == "") {
+          alert("Isi ID yang betul dan nama buku!");
+          return;
+        }
+
+        let confirmBorrow = confirm(
+          student.name + " want to borrow book " + book,
+        );
+
+        if (confirmBorrow) {
+          let today = new Date();
+          let returnDate = new Date();
+          returnDate.setMonth(returnDate.getMonth() + 1);
+
+          let data = JSON.parse(localStorage.getItem("borrowData")) || [];
+
+          data.push({
+            studentName: student.name,
+            book: book,
+            borrowDate: today.toISOString(),
+            returnDate: returnDate.toISOString(),
+          });
+
+          localStorage.setItem("borrowData", JSON.stringify(data));
+          loadData();
+        }
+      }
+
+      function returnBook(index) {
+        let confirmReturn = confirm("Confirm return book?");
+        if (!confirmReturn) return;
+
+        let data = JSON.parse(localStorage.getItem("borrowData")) || [];
+        data.splice(index, 1);
+        localStorage.setItem("borrowData", JSON.stringify(data));
+        loadData();
+      }
+
+      function loadData() {
+        let data = JSON.parse(localStorage.getItem("borrowData")) || [];
+        let result = document.getElementById("result");
+        result.innerHTML = "";
+
+        let today = new Date();
+
+        data.forEach((d, index) => {
+          let returnDate = new Date(d.returnDate);
+          let overdue = today > returnDate;
+
+          let className = overdue ? "container overdue" : "container";
+
+          result.innerHTML += `
+        <div class="${className}">
+            ${d.studentName} has borrowed ${d.book} <br>
+            📅 Borrow: ${new Date(d.borrowDate).toLocaleDateString()} <br>
+            📅 Return: ${returnDate.toLocaleDateString()}
+            ${overdue ? "<br>⚠ OVERDUE!" : ""}
+            <br><br>
+            <button onclick="returnBook(${index})">Return Book</button>
+        </div>
+        `;
+        });
+      }
+    </script>
+  </body>
+</html>
